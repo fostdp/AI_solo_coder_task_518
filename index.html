@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>建筑结构承重模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏗️ 建筑结构承重模拟</h1>
+            <div class="header-right">
+                <div class="budget-display">
+                    <span>预算: ¥<span id="budget">10000</span> / ¥<span id="budget-total">10000</span></span>
+                </div>
+                <div class="score-display">
+                    <span>得分: <span id="score">0</span></span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="tool-section">
+                    <h3>工具</h3>
+                    <button id="tool-node" class="btn active">添加节点</button>
+                    <button id="tool-beam" class="btn">添加杆件</button>
+                    <button id="tool-fix" class="btn">固定节点</button>
+                    <button id="tool-load" class="btn">添加负载</button>
+                    <button id="tool-delete" class="btn">删除</button>
+                </div>
+                
+                <div class="material-section">
+                    <h3>材料</h3>
+                    <button id="material-wood" class="btn material-btn active">
+                        <span class="material-icon wood"></span>
+                        木质
+                    </button>
+                    <button id="material-steel" class="btn material-btn">
+                        <span class="material-icon steel"></span>
+                        钢质
+                    </button>
+                </div>
+                
+                <div class="mode-section">
+                    <h3>测试模式</h3>
+                    <button id="mode-static" class="btn mode-btn active">静态负载</button>
+                    <button id="mode-earthquake" class="btn mode-btn">地震测试</button>
+                    <button id="mode-wind" class="btn mode-btn">风载测试</button>
+                    
+                    <div class="mode-controls" id="earthquake-controls" style="display:none;margin-top:10px;">
+                        <label>地震强度: <span id="earthquake-value">1.0</span></label>
+                        <input type="range" id="earthquake-slider" min="0.5" max="3" step="0.1" value="1">
+                    </div>
+                    
+                    <div class="mode-controls" id="wind-controls" style="display:none;margin-top:10px;">
+                        <label>风力强度: <span id="wind-value">300</span>N</label>
+                        <input type="range" id="wind-slider" min="100" max="800" step="50" value="300">
+                    </div>
+                </div>
+                
+                <div class="action-section">
+                    <h3>操作</h3>
+                    <button id="btn-simulate" class="btn btn-primary">开始模拟</button>
+                    <button id="btn-stop" class="btn btn-secondary" disabled>停止模拟</button>
+                    <button id="btn-reset" class="btn btn-secondary">重置</button>
+                    <button id="btn-save" class="btn btn-secondary">保存设计</button>
+                    <button id="btn-load" class="btn btn-secondary">加载设计</button>
+                    <button id="btn-challenge" class="btn btn-secondary">优化挑战</button>
+                </div>
+                
+                <div class="info-section">
+                    <h3>信息</h3>
+                    <div class="info-item">
+                        <span>节点数:</span>
+                        <span id="node-count">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span>杆件数:</span>
+                        <span id="beam-count">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span>材料成本:</span>
+                        <span id="material-cost">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span>最大应力:</span>
+                        <span id="max-stress">0</span> MPa
+                    </div>
+                    <div class="info-item">
+                        <span>结构效率:</span>
+                        <span id="efficiency-score">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span>当前模式:</span>
+                        <span id="current-mode">静态负载</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="canvas-container">
+                <canvas id="gameCanvas"></canvas>
+                <div class="canvas-overlay" id="canvasOverlay">
+                    <div class="status-message" id="statusMessage"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="saveModal">
+        <div class="modal-content">
+            <h3>保存设计</h3>
+            <input type="text" id="designName" placeholder="设计名称">
+            <div class="modal-buttons">
+                <button id="confirmSave" class="btn btn-primary">保存</button>
+                <button id="cancelSave" class="btn btn-secondary">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="loadModal">
+        <div class="modal-content">
+            <h3>加载设计</h3>
+            <div class="design-list" id="designList"></div>
+            <div class="modal-buttons">
+                <button id="cancelLoad" class="btn btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="challengeModal">
+        <div class="modal-content">
+            <h3>🏆 优化挑战</h3>
+            <div class="challenge-info">
+                <p>在预算限制内，最大化结构的承重能力和效率！</p>
+                <div class="challenge-targets">
+                    <div class="target-item">
+                        <span class="target-label">预算限制:</span>
+                        <span class="target-value">¥10,000</span>
+                    </div>
+                    <div class="target-item">
+                        <span class="target-label">最小负载:</span>
+                        <span class="target-value">2000N</span>
+                    </div>
+                    <div class="target-item">
+                        <span class="target-label">效率评级:</span>
+                        <span class="target-value" id="efficiency-rating">-</span>
+                    </div>
+                    <div class="target-item">
+                        <span class="target-label">材料效率:</span>
+                        <span class="target-value" id="material-efficiency">-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="achievements-section" style="margin-top:20px;">
+                <h4 style="color:#ffc107;margin-bottom:10px;">🎖️ 成就</h4>
+                <div class="achievements-grid" id="achievementsGrid">
+                </div>
+            </div>
+            
+            <div class="challenge-result" id="challengeResult"></div>
+            <div class="modal-buttons">
+                <button id="startChallenge" class="btn btn-primary">开始挑战</button>
+                <button id="cancelChallenge" class="btn btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

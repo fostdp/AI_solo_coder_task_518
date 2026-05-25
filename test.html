@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>结构分析测试套件</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #4ecdc4;
+            margin-bottom: 30px;
+        }
+
+        .test-controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+            color: #1a1a2e;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .test-summary {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .summary-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .summary-item .label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 5px;
+        }
+
+        .summary-item .value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .value.pass { color: #4ecdc4; }
+        .value.fail { color: #ff6b6b; }
+        .value.total { color: #ffd700; }
+
+        .test-suite {
+            margin-bottom: 30px;
+        }
+
+        .suite-title {
+            font-size: 20px;
+            color: #4ecdc4;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(78, 205, 196, 0.3);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .suite-title.collapsed::after {
+            content: '▶';
+        }
+
+        .suite-title::after {
+            content: '▼';
+            font-size: 14px;
+        }
+
+        .test-cases {
+            display: grid;
+            gap: 10px;
+        }
+
+        .test-cases.collapsed {
+            display: none;
+        }
+
+        .test-case {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #666;
+            transition: all 0.3s ease;
+        }
+
+        .test-case.pass {
+            border-left-color: #4ecdc4;
+            background: rgba(78, 205, 196, 0.1);
+        }
+
+        .test-case.fail {
+            border-left-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        .test-case.running {
+            border-left-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .test-name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .test-status {
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .test-status.pass {
+            background: rgba(78, 205, 196, 0.3);
+            color: #4ecdc4;
+        }
+
+        .test-status.fail {
+            background: rgba(255, 107, 107, 0.3);
+            color: #ff6b6b;
+        }
+
+        .test-status.running {
+            background: rgba(255, 215, 0, 0.3);
+            color: #ffd700;
+        }
+
+        .test-description {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 10px;
+        }
+
+        .test-details {
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Consolas', monospace;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        #testCanvas {
+            display: block;
+            background: linear-gradient(180deg, #0f0f23 0%, #1a1a2e 100%);
+            border-radius: 5px;
+            margin: 0 auto;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4 0%, #44a08d 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 结构分析测试套件</h1>
+        
+        <div class="test-controls">
+            <button class="btn btn-primary" onclick="runAllTests()">运行所有测试</button>
+            <button class="btn btn-secondary" onclick="runStaticTests()">静定结构测试</button>
+            <button class="btn btn-secondary" onclick="runMaterialTests()">材料测试</button>
+            <button class="btn btn-secondary" onclick="runVibrationTests()">振动测试</button>
+            <button class="btn btn-secondary" onclick="runStabilityTests()">稳定性测试</button>
+            <button class="btn btn-secondary" onclick="resetTests()">重置测试</button>
+            <button class="btn btn-secondary" onclick="exportResults()">导出结果</button>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="test-summary">
+            <div class="summary-item">
+                <div class="label">总测试数</div>
+                <div class="value total" id="totalTests">0</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">通过</div>
+                <div class="value pass" id="passedTests">0</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">失败</div>
+                <div class="value fail" id="failedTests">0</div>
+            </div>
+            <div class="summary-item">
+                <div class="label">通过率</div>
+                <div class="value" id="passRate">-</div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="testCanvas" width="800" height="400"></canvas>
+        </div>
+
+        <div id="testSuites"></div>
+    </div>
+
+    <script src="test-framework.js"></script>
+    <script src="test-cases.js"></script>
+</body>
+</html>
